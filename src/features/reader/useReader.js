@@ -1,0 +1,82 @@
+// Keeps the line of comments and reads them aloud, one at a time.
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { clearQueue, emptyState, finish, receive, startNext } from './queue.js';
+import { createSpeaker } from './speaker.js';
+
+let counter = 0;
+
+function reducer(state, action) {
+  switch (action.type) {
+    case 'receive':
+      return receive(state, action.comment, action.settings, action);
+    case 'next':
+      return startNext(state);
+    case 'finish':
+      return finish(state, action.id, action.status);
+    case 'clear':
+      return clearQueue(state);
+    default:
+      return state;
+  }
+}
+
+export function useReader(settings, voices) {
+  const [state, dispatch] = useReducer(reducer, undefined, emptyState);
+  const [speaker] = useState(createSpeaker);
+  // The newest settings, for callbacks that outlive a render.
+  const latest = useRef(settings);
+  useEffect(() => {
+    latest.current = settings;
+  }, [settings]);
+
+  const voiceOf = useCallback(
+    (s) => ({ voice: voices.find((v) => v.name === s.voiceName), rate: s.rate, pitch: s.pitch, volume: s.volume }),
+    [voices],
+  );
+
+  // Something waiting and nothing being read: take the next one.
+  const reading = Boolean(state.current);
+  const waiting = state.queue.length;
+  useEffect(() => {
+    if (settings.enabled && !reading && waiting) dispatch({ type: 'next' });
+  }, [settings.enabled, reading, waiting]);
+
+  // A new current comment: say it.
+  const currentId = state.current?.id;
+  const currentText = state.current?.spoken;
+  useEffect(() => {
+    if (!currentId) return;
+    speaker.speak(currentText, voiceOf(latest.current), (status) =>
+      dispatch({ type: 'finish', id: currentId, status }),
+    );
+  }, [currentId, currentText, voiceOf, speaker]);
+
+  // Turned off: stop talking and drop the line.
+  useEffect(() => {
+    if (settings.enabled) return;
+    speaker.stop();
+    dispatch({ type: 'clear' });
+  }, [settings.enabled, speaker]);
+
+  const add = useCallback((comment) => {
+    counter += 1;
+    dispatch({ type: 'receive', comment, settings: latest.current, id: `c${counter}`, now: Date.now() });
+  }, []);
+
+  const skip = useCallback(() => {
+    if (currentId) dispatch({ type: 'finish', id: currentId, status: 'skipped' });
+    speaker.stop();
+  }, [currentId, speaker]);
+
+  const clear = useCallback(() => dispatch({ type: 'clear' }), []);
+  /** Read a sample now; the line waits behind it. */
+  const test = useCallback(
+    (text) => {
+      speaker.unlock();
+      speaker.speak(text, voiceOf(latest.current), () => {});
+    },
+    [voiceOf, speaker],
+  );
+
+  return { state, add, skip, clear, test, unlock: speaker.unlock };
+}
