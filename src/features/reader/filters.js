@@ -1,7 +1,30 @@
 // Decides whether a comment is read, and turns it into the sentence spoken.
 // Pure functions, so every rule is tested without a browser.
 
-const LINK = /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(com|net|org|io|gg|ly|me|co|tv|app|xyz|shop|link)\b/i;
+// A bare name with one of these endings is a link: the common generic endings and
+// the country codes that aren't also words people type.
+const ENDINGS = `
+  com net org info biz xyz app shop link icu vip
+  ac ae af ag ai al ao aq ar au aw ax az ba bb bd bg bh bi bj bm bn br bs bt bw by bz ca cc
+  cd cf cg ch ci ck cl cm cn cr cv cw cx cy cz de dj dk dm dz ec ee eg es et eu fi fj fk fm
+  fo fr gb gd ge gh gi gl gn gp gq gr gt gu gw gy hk hn hr ht hu ie il io iq ir je jm jo jp
+  ke kg kh kn kp kr kw ky kz lb lc li lk lr ls lt lu lv ly mc md mg mh mk ml mn mo mp mq mt
+  mv mw mx mz nc nf ng ni nl np nr nu nz pe pf pg ph pk pl pn pr ps pt pw py qa ro rs ru rw
+  sa sb sc sd se sg si sk sl sn sr ss sv sx sy sz tc td tf tg th tj tk tl tn tr tt tv tw tz
+  ua ug uk uy uz va vc ve vg vi vn vu wf ws yt za zm zw
+`;
+// These are everyday words too ("hi.me too", "so.co ol"), so a comment only holds
+// a link when a path follows: t.me/name.
+const WORD_ENDINGS = `
+  ad am an as at be bf cu do er ga gf gg gm gs hm id im in is it ki la ma me mm mr ms mu my
+  na ne no om pa pm re sh so st to us ye
+  art blog club co dev fun live news online page pro site space store tech top world website
+`;
+const oneOf = (list) => `(?:${list.trim().split(/\s+/).join('|')})`;
+const LINK = new RegExp(
+  `\\bhttps?://|\\bwww\\.|\\b[a-z0-9-]+\\.(?:${oneOf(ENDINGS)}(?![\\p{L}\\p{N}])|${oneOf(WORD_ENDINGS)}/\\S)`,
+  'iu',
+);
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u{FE0F}|\u{200D}|\u{20E3}/gu;
 const WORDY = /[\p{L}\p{N}]/u;
 

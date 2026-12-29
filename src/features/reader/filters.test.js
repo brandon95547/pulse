@@ -44,6 +44,35 @@ describe('review', () => {
     expect(say('visit cheapcoins.shop', 'Sam', { skipLinks: false }).skip).toBeUndefined();
   });
 
+  it('knows country endings, and word-like endings that have a path', () => {
+    for (const text of [
+      'visit example.de',
+      'EXAMPLE.FR!',
+      'shop.example.co.uk has it',
+      'linktr.ee/sam',
+      't.me/sam',
+      'discord.gg/abc123',
+      'bit.ly/3xyz',
+      'see example.co/sale',
+    ]) {
+      expect(say(text).skip, text).toBe(REASONS.link);
+    }
+  });
+
+  it('reads two words that are only missing a space after the dot', () => {
+    for (const text of [
+      'hi.me too',
+      'so.co ol',
+      'ok.so what now',
+      'nice.it was fun',
+      'we are going.live tonight',
+      'bien.très bien',
+      'hello.there friend',
+    ]) {
+      expect(say(text).skip, text).toBeUndefined();
+    }
+  });
+
   it('does not take an ordinary sentence for a link', () => {
     expect(say('ok. so cool').skip).toBeUndefined();
   });
