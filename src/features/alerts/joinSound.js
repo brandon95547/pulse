@@ -1,6 +1,8 @@
 // The sound played when someone asks to join the LIVE as a guest.
 
-export const JOIN_SOUND_URL = '/sounds/join-request.mp3';
+import { BASE } from '../../shared/env.js';
+
+export const JOIN_SOUND_URL = `${BASE}sounds/join-request.mp3`;
 
 /** play(volume) starts the sound from the top, even if it is already playing. */
 export function createJoinSound(url = JOIN_SOUND_URL, Player = Audio) {

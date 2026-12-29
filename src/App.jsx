@@ -1,5 +1,8 @@
 // The page: the power switch, the LIVE connection, what's being read, and the settings.
 import { useState } from 'react';
+import { effectiveSettings } from './features/account/plan.js';
+import { PlanSettings } from './features/account/PlanSettings.jsx';
+import { useAccount } from './features/account/useAccount.js';
 import { useJoinAlert } from './features/alerts/useJoinAlert.js';
 import { ConnectCard } from './features/connect/ConnectCard.jsx';
 import { useLiveFeed } from './features/connect/useLiveFeed.js';
@@ -9,6 +12,7 @@ import { useVoices } from './features/reader/useVoices.js';
 import { AlertSettings } from './features/settings/AlertSettings.jsx';
 import { FilterSettings } from './features/settings/FilterSettings.jsx';
 import { VoiceSettings } from './features/settings/VoiceSettings.jsx';
+import { HOSTED } from './shared/env.js';
 import { useSettings } from './shared/settings.js';
 import { Icon } from './shared/ui/Icon.jsx';
 import { Tabs } from './shared/ui/Layout.jsx';
@@ -18,15 +22,25 @@ const SETTING_TABS = [
   { id: 'voice', label: 'Voice', icon: 'volume' },
   { id: 'filters', label: 'Filters', icon: 'shield' },
   { id: 'alerts', label: 'Alerts', icon: 'bell' },
+  ...(HOSTED ? [{ id: 'plan', label: 'Plan', icon: 'user' }] : []),
 ];
 
 export default function App() {
-  const [settings, change] = useSettings();
+  const [saved, change] = useSettings();
+  const account = useAccount();
+  const settings = effectiveSettings(saved, account.paid);
   const voices = useVoices();
   const reader = useReader(settings, voices);
   const joinAlert = useJoinAlert(settings);
   const feed = useLiveFeed({ onComment: reader.add, onJoinRequest: joinAlert.onJoinRequest });
   const [tab, setTab] = useState('voice');
+
+  const lock = {
+    locked: !account.paid,
+    note: 'Part of the paid plan.',
+    action: 'See the plan',
+    onAction: () => setTab('plan'),
+  };
 
   const start = (username) => {
     reader.unlock(); // this click lets the page speak from now on
@@ -53,7 +67,7 @@ export default function App() {
         />
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <main className="space-y-4">
           <ConnectCard
             status={feed.status}
@@ -76,10 +90,13 @@ export default function App() {
           <Tabs label="Settings" items={SETTING_TABS} value={tab} onChange={setTab} />
           <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'voice' && (
-              <VoiceSettings settings={settings} change={change} voices={voices} onTest={reader.test} />
+              <VoiceSettings settings={settings} change={change} voices={voices} onTest={reader.test} lock={lock} />
             )}
-            {tab === 'filters' && <FilterSettings settings={settings} change={change} />}
-            {tab === 'alerts' && <AlertSettings settings={settings} change={change} onTest={joinAlert.test} />}
+            {tab === 'filters' && <FilterSettings settings={settings} change={change} lock={lock} />}
+            {tab === 'alerts' && (
+              <AlertSettings settings={settings} change={change} onTest={joinAlert.test} lock={lock} />
+            )}
+            {tab === 'plan' && <PlanSettings account={account} />}
           </div>
         </aside>
       </div>

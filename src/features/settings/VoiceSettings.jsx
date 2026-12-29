@@ -4,6 +4,7 @@ import { LIMITS } from '../../shared/settings.js';
 import { Button } from '../../shared/ui/Button.jsx';
 import { SelectRow, SliderRow, ToggleRow } from '../../shared/ui/Fields.jsx';
 import { Section } from '../../shared/ui/Layout.jsx';
+import { Locked } from '../../shared/ui/Locked.jsx';
 
 const SAMPLE = 'Hey! Love the stream, greetings from Ohio.';
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -32,39 +33,41 @@ function groupVoices(voices) {
     .map(([lang, g]) => [lang, g.voices.sort((a, b) => a.name.localeCompare(b.name))]);
 }
 
-export function VoiceSettings({ settings, change, voices, onTest }) {
+export function VoiceSettings({ settings, change, voices, onTest, lock }) {
   const [sample, setSample] = useState(SAMPLE);
   const groups = useMemo(() => groupVoices(voices), [voices]);
   const play = () => onTest(sample.trim() || SAMPLE);
   return (
     <div className="space-y-4">
       <Section title="Voice">
-        <SelectRow label="Voice" value={settings.voiceName} onChange={(voiceName) => change({ voiceName })}>
-          <option value="">Browser’s default voice</option>
-          {groups.map(([lang, list]) => (
-            <optgroup key={lang} label={lang}>
-              {list.map((v) => (
-                <option key={v.voiceURI} value={v.name}>
-                  {v.localService ? v.name : `${v.name} (online)`}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </SelectRow>
-        <SliderRow
-          label="Speed"
-          value={settings.rate}
-          {...LIMITS.rate}
-          format={times}
-          onChange={(rate) => change({ rate })}
-        />
-        <SliderRow
-          label="Pitch"
-          value={settings.pitch}
-          {...LIMITS.pitch}
-          format={times}
-          onChange={(pitch) => change({ pitch })}
-        />
+        <Locked {...lock}>
+          <SelectRow label="Voice" value={settings.voiceName} onChange={(voiceName) => change({ voiceName })}>
+            <option value="">Browser’s default voice</option>
+            {groups.map(([lang, list]) => (
+              <optgroup key={lang} label={lang}>
+                {list.map((v) => (
+                  <option key={v.voiceURI} value={v.name}>
+                    {v.localService ? v.name : `${v.name} (online)`}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </SelectRow>
+          <SliderRow
+            label="Speed"
+            value={settings.rate}
+            {...LIMITS.rate}
+            format={times}
+            onChange={(rate) => change({ rate })}
+          />
+          <SliderRow
+            label="Pitch"
+            value={settings.pitch}
+            {...LIMITS.pitch}
+            format={times}
+            onChange={(pitch) => change({ pitch })}
+          />
+        </Locked>
         <SliderRow
           label="Volume"
           value={settings.volume}

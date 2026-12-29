@@ -68,7 +68,10 @@ export function Tabs({ items, value, onChange, label }) {
           }}
           className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 font-medium text-muted transition-colors duration-150 hover:text-ink aria-selected:bg-raised aria-selected:text-ink aria-selected:shadow"
         >
-          <Icon name={item.icon} />
+          {/* Phones have room for the words alone. */}
+          <span className="hidden min-[26rem]:contents">
+            <Icon name={item.icon} />
+          </span>
           {item.label}
         </button>
       ))}

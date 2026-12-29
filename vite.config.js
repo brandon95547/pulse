@@ -4,10 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+// `--mode hosted` builds the app sold on skylanex.com, which is served under /pulse/.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'hosted' ? '/pulse/' : '/',
   plugins: [react(), tailwindcss()],
   build: { target: 'es2022' },
   test: {
     include: ['src/**/*.test.{js,jsx}', 'server/**/*.test.js'],
   },
-});
+}));

@@ -1,11 +1,12 @@
 // Talks to the server: start and stop listening to a LIVE, and receive its
 // status, comments and join requests as server-sent events.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BASE } from '../../shared/env.js';
 
-const EVENTS_URL = '/api/live/events';
+const API = `${BASE}api/live/`;
 
 async function post(path, body) {
-  const res = await fetch(`/api/live/${path}`, {
+  const res = await fetch(`${API}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body ?? {}),
@@ -28,7 +29,7 @@ export function useLiveFeed({ onComment, onJoinRequest }) {
   }, [onComment, onJoinRequest]);
 
   useEffect(() => {
-    const source = new EventSource(EVENTS_URL);
+    const source = new EventSource(`${API}events`);
     source.addEventListener('open', () => setOffline(false));
     source.addEventListener('error', () => setOffline(true)); // EventSource reconnects by itself
     source.addEventListener('status', (e) => setStatus(JSON.parse(e.data)));

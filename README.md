@@ -51,6 +51,19 @@ how often you can connect. An API key from Euler Stream raises that limit (see
 Copy `.env.example` to `.env` to change the port, add an Euler Stream key, or change
 the connection timeout.
 
+## The online version
+
+Pulse is also sold at `www.skylanex.com/pulse/`. It is the same app, built with
+`npm run build:hosted` and run with `PULSE_HOSTED=1`, behind the Skylanex sign-in:
+
+- Each account gets its own LIVE connection, up to `MAX_LIVES` at once (25, Euler
+  Stream's free limit). One is closed `IDLE_MS` (2 minutes) after its page is.
+- nginx serves it under `/pulse/` with the prefix stripped, checks the sign-in on
+  `/pulse/api/` and passes the account's id in `X-Auth-User`. The server must listen on
+  this computer only, so that header can't be forged from outside.
+- The plan and the payments are the Skylanex account's (`/api/pulse/*`), in the Phansora
+  repo. The free plan is enforced in the page, in `src/features/account/plan.js`.
+
 ## Developing
 
 ```bash
@@ -62,5 +75,6 @@ npm run check   # lint, format check, tests and build (what CI runs)
   `live/routes.js` serves `/api/live/start`, `/stop` and `/events` (server-sent events).
 - `src/features/connect/`: the username form and the event stream.
 - `src/features/reader/`: filters, the reading line, and speech (`speechSynthesis`).
-- `src/features/settings/`: the Voice and Filters tabs.
+- `src/features/settings/`: the Voice, Filters and Alerts tabs.
+- `src/features/account/`: online only, the plan and its payments.
 - `src/shared/`: settings and the UI controls every feature uses.

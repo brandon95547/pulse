@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env server/index.js",
     "build": "vite build",
+    "build:hosted": "vite build --mode hosted",
     "start": "NODE_ENV=production node --env-file-if-exists=.env server/index.js",
     "lint": "eslint .",
     "format": "prettier --write .",

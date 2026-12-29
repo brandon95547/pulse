@@ -1,0 +1,26 @@
+# /etc/systemd/system/pulse.service: the online Pulse at skylanex.com/pulse/.
+# Install and release: see deploy/README.md.
+[Unit]
+Description=Pulse (Node, 127.0.0.1:4710)
+Documentation=https://github.com/brandon95547/pulse
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/var/www/pulse
+Environment=NODE_ENV=production PULSE_HOSTED=1 PORT=4710
+# Optional: EULER_API_KEY and the other settings in .env.example.
+EnvironmentFile=-/etc/pulse.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=600M
+SyslogIdentifier=pulse
+
+[Install]
+WantedBy=multi-user.target

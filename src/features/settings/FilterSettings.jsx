@@ -2,10 +2,11 @@
 import { LIMITS } from '../../shared/settings.js';
 import { ChipList, SliderRow, ToggleRow } from '../../shared/ui/Fields.jsx';
 import { Section } from '../../shared/ui/Layout.jsx';
+import { Locked } from '../../shared/ui/Locked.jsx';
 
 const chars = (v) => `${v} characters`;
 
-export function FilterSettings({ settings, change }) {
+export function FilterSettings({ settings, change, lock }) {
   return (
     <div className="space-y-4">
       <Section title="Skip">
@@ -47,20 +48,22 @@ export function FilterSettings({ settings, change }) {
         </p>
       </Section>
       <Section title="Blocked">
-        <ChipList
-          label="Blocked words"
-          hint="A comment with any of these isn’t read. Press Enter to add."
-          placeholder="Add a word or phrase"
-          values={settings.blockedWords}
-          onChange={(blockedWords) => change({ blockedWords })}
-        />
-        <ChipList
-          label="Blocked names"
-          hint="Names as they show in the chat."
-          placeholder="Add a name"
-          values={settings.blockedUsers}
-          onChange={(blockedUsers) => change({ blockedUsers })}
-        />
+        <Locked {...lock}>
+          <ChipList
+            label="Blocked words"
+            hint="A comment with any of these isn’t read. Press Enter to add."
+            placeholder="Add a word or phrase"
+            values={settings.blockedWords}
+            onChange={(blockedWords) => change({ blockedWords })}
+          />
+          <ChipList
+            label="Blocked names"
+            hint="Names as they show in the chat."
+            placeholder="Add a name"
+            values={settings.blockedUsers}
+            onChange={(blockedUsers) => change({ blockedUsers })}
+          />
+        </Locked>
       </Section>
     </div>
   );
