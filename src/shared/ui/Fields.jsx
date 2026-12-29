@@ -46,7 +46,7 @@ export function SliderRow({ label, value, min, max, step, format = String, onCha
       <input
         id={id}
         type="range"
-        className="range w-full cursor-pointer"
+        className="range block h-6 w-full cursor-pointer pointer-coarse:-my-1.5 pointer-coarse:h-11"
         min={min}
         max={max}
         step={step}

@@ -66,7 +66,7 @@ export function Tabs({ items, value, onChange, label }) {
             if (e.key === 'ArrowRight') move(item.id, 1);
             if (e.key === 'ArrowLeft') move(item.id, -1);
           }}
-          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 font-medium text-muted transition-colors duration-150 hover:text-ink aria-selected:bg-raised aria-selected:text-ink aria-selected:shadow"
+          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 font-medium pointer-coarse:min-h-11 text-muted transition-colors duration-150 hover:text-ink aria-selected:bg-raised aria-selected:text-ink aria-selected:shadow"
         >
           {/* Phones have room for the words alone. */}
           <span className="hidden min-[26rem]:contents">
