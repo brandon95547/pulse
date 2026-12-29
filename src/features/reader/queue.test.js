@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../shared/settings.js';
 import { REASONS } from './filters.js';
-import { HISTORY_LIMIT, clearQueue, emptyState, finish, receive as receiveAt, startNext } from './queue.js';
+import { HISTORY_LIMIT, clearQueue, emptyState, finish, halt, receive as receiveAt, startNext } from './queue.js';
 
 let n = 0;
 const receive = (state, c, s) => receiveAt(state, c, s, { id: `c${++n}`, now: n });
@@ -74,5 +74,19 @@ describe('the reading line', () => {
     let s = emptyState();
     for (let i = 0; i < HISTORY_LIMIT + 10; i++) s = receive(s, comment(`link${i}.com`), settings);
     expect(s.history).toHaveLength(HISTORY_LIMIT);
+  });
+});
+
+describe('stopping', () => {
+  it('skips the comment being read and drops the waiting ones', () => {
+    let s = startNext(receive(emptyState(), comment('first one'), settings));
+    s = halt(receive(s, comment('second one'), settings));
+    expect(s.current).toBeNull();
+    expect(s.queue).toEqual([]);
+    expect(s.history.map((i) => [i.text, i.status])).toEqual([['first one', 'skipped']]);
+  });
+
+  it('changes no history when nothing is being read', () => {
+    expect(halt(emptyState())).toEqual(emptyState());
   });
 });

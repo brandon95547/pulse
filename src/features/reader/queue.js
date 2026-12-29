@@ -71,3 +71,8 @@ export function finish(state, id, status) {
 export function clearQueue(state) {
   return { ...state, queue: [] };
 }
+
+/** Stop reading: the comment being read is skipped, and every waiting one is dropped. */
+export function halt(state) {
+  return clearQueue(finish(state, state.current?.id, 'skipped'));
+}

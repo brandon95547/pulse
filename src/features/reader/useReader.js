@@ -1,6 +1,6 @@
 // Keeps the line of comments and reads them aloud, one at a time.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { clearQueue, emptyState, finish, receive, startNext } from './queue.js';
+import { clearQueue, emptyState, finish, halt, receive, startNext } from './queue.js';
 import { createSpeaker } from './speaker.js';
 
 let counter = 0;
@@ -13,6 +13,8 @@ function reducer(state, action) {
       return startNext(state);
     case 'finish':
       return finish(state, action.id, action.status);
+    case 'halt':
+      return halt(state);
     case 'clear':
       return clearQueue(state);
     default:
@@ -51,12 +53,16 @@ export function useReader(settings, voices) {
     );
   }, [currentId, currentText, voiceOf, speaker]);
 
-  // Turned off: stop talking and drop the line.
-  useEffect(() => {
-    if (settings.enabled) return;
+  /** Silence the current comment and empty the line. */
+  const stop = useCallback(() => {
+    dispatch({ type: 'halt' });
     speaker.stop();
-    dispatch({ type: 'clear' });
-  }, [settings.enabled, speaker]);
+  }, [speaker]);
+
+  // Turned off: the same as Stop.
+  useEffect(() => {
+    if (!settings.enabled) stop();
+  }, [settings.enabled, stop]);
 
   const add = useCallback((comment) => {
     counter += 1;
@@ -78,5 +84,5 @@ export function useReader(settings, voices) {
     [voiceOf, speaker],
   );
 
-  return { state, add, skip, clear, test, unlock: speaker.unlock };
+  return { state, add, skip, stop, clear, test, unlock: speaker.unlock };
 }

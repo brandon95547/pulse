@@ -48,6 +48,12 @@ export default function App() {
     feed.start(username);
   };
 
+  const stop = async () => {
+    reader.stop();
+    await feed.stop();
+    reader.stop(); // again, for comments that arrived while the server was stopping
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       <header className="flex items-center gap-3 py-5">
@@ -75,7 +81,7 @@ export default function App() {
             username={settings.username}
             onUsername={(username) => change({ username })}
             onStart={start}
-            onStop={feed.stop}
+            onStop={stop}
           />
           <ReaderView
             state={reader.state}
