@@ -28,13 +28,13 @@ describe('truncate', () => {
 });
 
 describe('review', () => {
-  it('says who wrote it, or not', () => {
-    expect(say('hello there').spoken).toBe('Sam says hello there');
-    expect(say('hello there', 'Sam', { readNames: false }).spoken).toBe('hello there');
+  it('reads the comment alone, and says who wrote it only when asked', () => {
+    expect(say('hello there').spoken).toBe('hello there');
+    expect(say('hello there', 'Sam', { readNames: true }).spoken).toBe('Sam says hello there');
   });
 
   it('calls a name with no letters "Someone"', () => {
-    expect(say('hello', '🔥🔥').spoken).toBe('Someone says hello');
+    expect(say('hello', '🔥🔥', { readNames: true }).spoken).toBe('Someone says hello');
   });
 
   it('skips links', () => {
@@ -50,7 +50,7 @@ describe('review', () => {
 
   it('skips emoji-only comments', () => {
     expect(say('😂😂😂').skip).toBe(REASONS.emojiOnly);
-    expect(say('❤️', 'Sam', { readEmoji: true, skipEmojiOnly: false }).spoken).toBe('Sam says ❤️');
+    expect(say('❤️', 'Sam', { readEmoji: true, skipEmojiOnly: false }).spoken).toBe('❤️');
   });
 
   it('skips comments shorter than the setting', () => {

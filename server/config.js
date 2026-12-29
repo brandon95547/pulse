@@ -16,7 +16,7 @@ export const config = Object.freeze({
   /** Online, how long a LIVE stays connected after its page is closed. */
   idleMs: hosted ? int(process.env.IDLE_MS, 120000) : null,
   host: process.env.HOST || '127.0.0.1',
-  port: int(process.env.PORT, 5175),
+  port: int(process.env.PORT, 5176),
   /** Optional Euler Stream key: raises the signing service's free rate limit. */
   eulerApiKey: process.env.EULER_API_KEY || undefined,
   /** How long TikTok gets to answer each request while connecting. */

@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   rate: 1,
   pitch: 1,
   volume: 1,
-  readNames: true,
+  readNames: false,
   readEmoji: false,
   skipLinks: true,
   skipEmojiOnly: true,

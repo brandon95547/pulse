@@ -10,7 +10,7 @@ speaks with your computer's own voices.
 ## Start it
 
 Double-click **`Start Pulse.command`**. A Terminal window opens and the app opens
-at <http://localhost:5175>. Keep the Terminal window open while you stream; close it
+at <http://localhost:5176>. Keep the Terminal window open while you stream; close it
 (or press Ctrl+C) to stop.
 
 From a terminal instead:
@@ -70,7 +70,7 @@ Pulse is also sold at `www.skylanex.com/pulse/`. It is the same app, built with
 ## Developing
 
 ```bash
-npm run dev     # the app with hot reload, on http://localhost:5175
+npm run dev     # the app with hot reload, on http://localhost:5176
 npm run check   # lint, format check, tests and build (what CI runs)
 ```
 
