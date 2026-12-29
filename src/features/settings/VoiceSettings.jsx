@@ -11,6 +11,13 @@ const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 const times = (v) => `${v.toFixed(2)}×`;
 const percent = (v) => `${Math.round(v * 100)}%`;
 
+// Says what happens to emoji-only comments, which the Filters tab can still skip.
+function emojiHint({ readEmoji, skipEmojiOnly }) {
+  if (!readEmoji) return 'Off: emoji are left out, so 😂 isn’t read as “face with tears of joy”';
+  if (!skipEmojiOnly) return 'On: emoji are read, including comments that are only emoji';
+  return 'On: emoji are read inside messages. To hear emoji-only comments too, turn off “Skip emoji-only comments” in Filters';
+}
+
 function languageOf(lang) {
   try {
     return lang ? languageNames.of(lang) : 'Other';
@@ -97,7 +104,7 @@ export function VoiceSettings({ settings, change, voices, onTest, lock }) {
         />
         <ToggleRow
           label="Read emoji"
-          hint="Off: emoji are left out, so 😂 isn’t read as “face with tears of joy”"
+          hint={emojiHint(settings)}
           checked={settings.readEmoji}
           onChange={(readEmoji) => change({ readEmoji })}
         />

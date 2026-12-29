@@ -179,3 +179,14 @@ it.each([
   vi.useRealTimers();
   delete navigator.userActivation;
 });
+
+it('says whether comments of only emoji are read when Read emoji is on', () => {
+  fakeBrowser();
+  render(<App />);
+  fireEvent.click(screen.getByRole('switch', { name: /Read emoji/ }));
+  expect(screen.getByText(/turn off “Skip emoji-only comments” in Filters/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: /Filters/ }));
+  fireEvent.click(screen.getByRole('switch', { name: /Skip emoji-only/ }));
+  fireEvent.click(screen.getByRole('tab', { name: /Voice/ }));
+  expect(screen.getByText(/including comments that are only emoji/)).toBeTruthy();
+});
