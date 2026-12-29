@@ -69,12 +69,25 @@ function badgeOf(item) {
   return item.status === 'filtered' ? { label: item.reason, className: 'text-warn bg-warn/10' } : BADGES[item.status];
 }
 
-function NowReading({ current, enabled, listening, onSkip }) {
+function NowReading({ current, enabled, blocked, listening, onSkip }) {
   if (!enabled) {
     return (
       <EmptyCard icon="power" title="Reading is paused">
         Turn on the switch at the top to read comments aloud again.
       </EmptyCard>
+    );
+  }
+  // Any click on the page turns the sound on; the button gives people something to press.
+  if (blocked && listening) {
+    return (
+      <div role="alert">
+        <EmptyCard icon="volume" title="The sound is off">
+          Your browser mutes a reloaded page until you click it. New comments wait until then.
+          <span className="mt-3 block">
+            <Button label="Click to turn on the sound" icon="volume" variant="primary" />
+          </span>
+        </EmptyCard>
+      </div>
     );
   }
   if (!current) {
@@ -108,10 +121,10 @@ function NowReading({ current, enabled, listening, onSkip }) {
   );
 }
 
-export function ReaderView({ state, enabled, listening, onSkip, onClear }) {
+export function ReaderView({ state, enabled, blocked, listening, onSkip, onClear }) {
   return (
     <div className="space-y-4">
-      <NowReading current={state.current} enabled={enabled} listening={listening} onSkip={onSkip} />
+      <NowReading current={state.current} enabled={enabled} blocked={blocked} listening={listening} onSkip={onSkip} />
       {state.queue.length > 0 && (
         <ListCard
           title="Up next"

@@ -1,10 +1,12 @@
 // Speaks one sentence at a time with the browser's own voices (speechSynthesis).
 
 const NEVER_STARTED_MS = 30000;
+const PROBE_MS = 1500;
 
 /**
- * speak(text, voice, onDone): onDone('spoken' | 'skipped' | 'error') is called
- * exactly once, even when Chrome forgets to say the sentence ended.
+ * speak(text, voice, onDone): onDone('spoken' | 'skipped' | 'error' | 'blocked') is
+ * called exactly once, even when Chrome forgets to say the sentence ended.
+ * 'blocked' means the browser won't let the page speak until it is clicked.
  */
 export function createSpeaker(synth = window.speechSynthesis) {
   let utterance = null; // kept so Chrome doesn't drop it, and its events, early
@@ -29,7 +31,10 @@ export function createSpeaker(synth = window.speechSynthesis) {
       watchdog = setTimeout(() => done('spoken'), 5000 + (text.length * 200) / rate);
     };
     u.onend = () => done('spoken');
-    u.onerror = (e) => done(e.error === 'interrupted' || e.error === 'canceled' ? 'skipped' : 'error');
+    u.onerror = (e) => {
+      if (e.error === 'not-allowed') done('blocked');
+      else done(e.error === 'interrupted' || e.error === 'canceled' ? 'skipped' : 'error');
+    };
 
     utterance = u;
     synth.speak(u);
@@ -40,5 +45,20 @@ export function createSpeaker(synth = window.speechSynthesis) {
     stop: () => synth.cancel(),
     /** Called from a click, so the browser lets the page speak later on its own. */
     unlock: () => synth.speak(new SpeechSynthesisUtterance('')),
+    /**
+     * Says nothing, to find out on page load whether the browser is blocking speech:
+     * onAnswer(blocked). Chrome reports an error; Safari on a phone reports nothing.
+     */
+    probe(onAnswer) {
+      const u = new SpeechSynthesisUtterance('');
+      const silence = setTimeout(() => onAnswer(true), PROBE_MS);
+      const answer = (blocked) => {
+        clearTimeout(silence);
+        onAnswer(blocked);
+      };
+      u.onstart = u.onend = () => answer(false);
+      u.onerror = (e) => answer(e.error === 'not-allowed');
+      synth.speak(u);
+    },
   };
 }

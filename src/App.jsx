@@ -34,6 +34,9 @@ export default function App() {
   const joinAlert = useJoinAlert(settings);
   const feed = useLiveFeed({ onComment: reader.add, onJoinRequest: joinAlert.onJoinRequest });
   const [tab, setTab] = useState('voice');
+  const listening = feed.status.state === 'live';
+  let readingLabel = settings.enabled ? 'Reading aloud' : 'Paused';
+  if (settings.enabled && reader.blocked && listening) readingLabel = 'Sound off';
 
   const lock = {
     locked: !account.paid,
@@ -64,7 +67,7 @@ export default function App() {
           <h1 className="text-lg leading-tight font-bold">Pulse</h1>
           <p className="text-caption text-muted">Reads your TikTok LIVE comments out loud</p>
         </div>
-        <span className="hidden text-caption text-muted sm:block">{settings.enabled ? 'Reading aloud' : 'Paused'}</span>
+        <span className="hidden text-caption text-muted sm:block">{readingLabel}</span>
         <Switch
           large
           label="Read comments aloud"
@@ -78,6 +81,7 @@ export default function App() {
           <ConnectCard
             status={feed.status}
             offline={feed.offline}
+            soundOff={reader.blocked}
             username={settings.username}
             onUsername={(username) => change({ username })}
             onStart={start}
@@ -86,7 +90,8 @@ export default function App() {
           <ReaderView
             state={reader.state}
             enabled={settings.enabled}
-            listening={feed.status.state === 'live'}
+            blocked={reader.blocked}
+            listening={listening}
             onSkip={reader.skip}
             onClear={reader.clear}
           />

@@ -67,6 +67,12 @@ export function finish(state, id, status) {
   return remember({ ...state, current: null }, { ...state.current, status });
 }
 
+/** The comment `id` couldn't be said yet: it goes back to the front of the line. */
+export function hold(state, id) {
+  if (!state.current || state.current.id !== id) return state;
+  return { ...state, current: null, queue: [{ ...state.current, status: 'queued' }, ...state.queue] };
+}
+
 /** Drop every waiting comment; the one being read is left to the caller. */
 export function clearQueue(state) {
   return { ...state, queue: [] };

@@ -1,6 +1,6 @@
 // Keeps the line of comments and reads them aloud, one at a time.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { clearQueue, emptyState, finish, halt, receive, startNext } from './queue.js';
+import { clearQueue, emptyState, finish, halt, hold, receive, startNext } from './queue.js';
 import { createSpeaker } from './speaker.js';
 
 let counter = 0;
@@ -13,6 +13,8 @@ function reducer(state, action) {
       return startNext(state);
     case 'finish':
       return finish(state, action.id, action.status);
+    case 'hold':
+      return hold(state, action.id);
     case 'halt':
       return halt(state);
     case 'clear':
@@ -36,21 +38,41 @@ export function useReader(settings, voices) {
     [voices],
   );
 
+  // After a reload the browser stays silent until the page is clicked. A page nobody
+  // has clicked yet is 'checking', then 'on' or 'off'.
+  const [sound, setSound] = useState(() => (navigator.userActivation?.hasBeenActive === false ? 'checking' : 'on'));
+  useEffect(() => {
+    if (sound !== 'checking') return;
+    speaker.probe((blocked) => setSound((now) => (now === 'checking' ? (blocked ? 'off' : 'on') : now)));
+  }, [sound, speaker]);
+  useEffect(() => {
+    if (sound === 'on') return;
+    const unblock = () => {
+      speaker.unlock();
+      setSound('on');
+    };
+    document.addEventListener('click', unblock);
+    return () => document.removeEventListener('click', unblock);
+  }, [sound, speaker]);
+
   // Something waiting and nothing being read: take the next one.
   const reading = Boolean(state.current);
   const waiting = state.queue.length;
   useEffect(() => {
-    if (settings.enabled && !reading && waiting) dispatch({ type: 'next' });
-  }, [settings.enabled, reading, waiting]);
+    if (settings.enabled && sound === 'on' && !reading && waiting) dispatch({ type: 'next' });
+  }, [settings.enabled, sound, reading, waiting]);
 
   // A new current comment: say it.
   const currentId = state.current?.id;
   const currentText = state.current?.spoken;
   useEffect(() => {
     if (!currentId) return;
-    speaker.speak(currentText, voiceOf(latest.current), (status) =>
-      dispatch({ type: 'finish', id: currentId, status }),
-    );
+    speaker.speak(currentText, voiceOf(latest.current), (status) => {
+      if (status === 'blocked') {
+        setSound('off');
+        dispatch({ type: 'hold', id: currentId });
+      } else dispatch({ type: 'finish', id: currentId, status });
+    });
   }, [currentId, currentText, voiceOf, speaker]);
 
   /** Silence the current comment and empty the line. */
@@ -84,5 +106,5 @@ export function useReader(settings, voices) {
     [voiceOf, speaker],
   );
 
-  return { state, add, skip, stop, clear, test, unlock: speaker.unlock };
+  return { state, blocked: sound === 'off', add, skip, stop, clear, test, unlock: speaker.unlock };
 }
