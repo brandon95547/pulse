@@ -6,6 +6,7 @@ const TONE = {
   idle: 'text-muted',
   connecting: 'text-muted',
   live: 'text-ok',
+  reconnecting: 'text-warn',
   ended: 'text-warn',
   error: 'text-danger',
 };
@@ -24,7 +25,7 @@ function message(status, offline, silent) {
 export function ConnectCard({ status, offline, silent, username, onUsername, onStart, onStop }) {
   const id = useId();
   const busy = status.state === 'connecting';
-  const on = busy || status.state === 'live';
+  const on = busy || status.state === 'live' || status.state === 'reconnecting';
   const submit = (e) => {
     e.preventDefault();
     if (on) onStop();

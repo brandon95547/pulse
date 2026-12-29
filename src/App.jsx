@@ -34,7 +34,8 @@ export default function App() {
   const joinAlert = useJoinAlert(settings, reader.elsewhere);
   const feed = useLiveFeed({ onComment: reader.add, onJoinRequest: joinAlert.onJoinRequest });
   const [tab, setTab] = useState('voice');
-  const listening = feed.status.state === 'live';
+  // Still listening while a dropped connection is being brought back.
+  const listening = ['live', 'reconnecting'].includes(feed.status.state);
   let readingLabel = settings.enabled ? 'Reading aloud' : 'Paused';
   if (settings.enabled && reader.blocked && listening) readingLabel = 'Sound off';
 

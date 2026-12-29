@@ -36,6 +36,9 @@ npm start
 Only one open Pulse tab reads: the one opened first, or the one where you last pressed
 **Start** or **Read in this tab**. When it closes, another takes over.
 
+If the connection to TikTok drops, Pulse reconnects by itself, trying for about four
+minutes. Comments written while it was down are not read.
+
 Comments written before you press Start are not read. Settings are kept in this
 browser.
 

@@ -190,3 +190,13 @@ it('says whether comments of only emoji are read when Read emoji is on', () => {
   fireEvent.click(screen.getByRole('tab', { name: /Voice/ }));
   expect(screen.getByText(/including comments that are only emoji/)).toBeTruthy();
 });
+
+it('shows a dropped connection being brought back, with Stop still there', () => {
+  const { send } = fakeBrowser();
+  render(<App />);
+  send('status', { state: 'reconnecting', username: 'sam', message: 'Reconnecting to @sam…' });
+
+  expect(screen.getByText('Reconnecting to @sam…')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^stop/i })).toBeTruthy();
+  expect(screen.queryByText('Not connected yet')).toBeNull();
+});
