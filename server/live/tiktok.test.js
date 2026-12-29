@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { ControlEvent, UserOfflineError, WebcastEvent } from 'tiktok-live-connector';
+import { ControlEvent, InvalidResponseCompositeError, UserOfflineError, WebcastEvent } from 'tiktok-live-connector';
 import { describe, expect, it, vi } from 'vitest';
 import { commentOf, createLiveSession, joinRequestOf } from './tiktok.js';
 
@@ -93,6 +93,25 @@ describe('createLiveSession', () => {
       username: 'yourname',
       message: '@yourname isn’t LIVE right now. Start your LIVE, then press Start again.',
     });
+  });
+
+  it('says when no account has that name', async () => {
+    const fail = new InvalidResponseCompositeError(
+      { requestErrs: [new Error('blocked'), new Error('API Error 19881007 (user_not_found)')] },
+      'Failed to retrieve Room ID from all sources.',
+    );
+    const { session } = sessionWith(fakeConnection({ fail }));
+    await session.start('yourname');
+    expect(session.status().message).toBe(
+      'No TikTok account is named @yourname. Check the spelling, then press Start again.',
+    );
+  });
+
+  it('asks to try again when the failure is something else', async () => {
+    const fail = new InvalidResponseCompositeError({ requestErrs: [new Error('blocked')] }, 'Failed');
+    const { session } = sessionWith(fakeConnection({ fail }));
+    await session.start('yourname');
+    expect(session.status().message).toBe('Couldn’t connect to @yourname’s LIVE. Try again in a moment.');
   });
 
   it('drops the old connection when a new one starts', async () => {
