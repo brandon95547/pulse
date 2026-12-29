@@ -4,6 +4,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
+import { errorHandler } from './errorHandler.js';
 import { liveRoutes } from './live/routes.js';
 import { createSessionPool } from './live/sessions.js';
 import { createLiveSession } from './live/tiktok.js';
@@ -32,11 +33,7 @@ if (config.dev) {
   app.get('/{*path}', (req, res) => res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: dist }));
 }
 
-// eslint-disable-next-line no-unused-vars -- Express needs four arguments to see an error handler
-app.use((error, req, res, next) => {
-  console.error('Pulse: request failed', error);
-  res.status(500).json({ error: 'Something went wrong on the server.' });
-});
+app.use(errorHandler);
 
 app.listen(config.port, config.host, () => {
   console.log(`Pulse is running at http://localhost:${config.port}`);
