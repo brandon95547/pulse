@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App.jsx';
 
@@ -48,6 +48,10 @@ function fakeBrowser({ blocked = false } = {}) {
     },
   );
   browser.send = (type, data) => act(() => feed.listeners[type]({ data: JSON.stringify(data) }));
+  browser.sender = () => {
+    const own = feed;
+    return (type, data) => act(() => own.listeners[type]({ data: JSON.stringify(data) }));
+  };
   return browser;
 }
 
@@ -71,6 +75,84 @@ it('Stop silences the current comment and drops the waiting ones', async () => {
   const after = spoken.length;
   await act(async () => {});
   expect(spoken).toHaveLength(after);
+});
+
+/** The browser's Web Locks, as far as Pulse uses them. */
+function fakeLocks() {
+  let holder = null;
+  const queue = [];
+  const aborted = () => new DOMException('aborted', 'AbortError');
+  const grant = (entry) => {
+    holder = entry;
+    Promise.resolve(entry.callback({})).then(() => {
+      if (holder !== entry) return;
+      holder = null;
+      entry.resolve();
+      if (queue.length) grant(queue.shift());
+    });
+  };
+  return {
+    request: (name, { ifAvailable, steal, signal }, callback) =>
+      new Promise((resolve, reject) => {
+        const entry = { callback, resolve, reject };
+        queueMicrotask(() => {
+          if (steal) {
+            holder?.reject(aborted());
+            grant(entry);
+          } else if (!holder) grant(entry);
+          else if (ifAvailable) resolve(callback(null));
+          else {
+            queue.push(entry);
+            signal.addEventListener('abort', () => {
+              const at = queue.indexOf(entry);
+              if (at >= 0) queue.splice(at, 1);
+              reject(aborted());
+            });
+          }
+        });
+      }),
+  };
+}
+
+it('only one of two open pages reads, and the other can take over', async () => {
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: fakeLocks() });
+  const browser = fakeBrowser();
+  const open = async () => {
+    const view = render(<App />);
+    await act(async () => {});
+    const send = browser.sender();
+    send('status', { state: 'live', username: 'sam' });
+    return { view, send };
+  };
+  const first = await open();
+  const second = await open();
+  const comment = async (text) => {
+    first.send('comment', { user: 'Sam', text });
+    second.send('comment', { user: 'Sam', text });
+    await act(async () => {});
+  };
+  const heard = (text) => browser.spoken.filter((s) => s.includes(text)).length;
+
+  const chime = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  first.send('joinRequest', { userId: '1' });
+  second.send('joinRequest', { userId: '1' });
+  expect(chime).toHaveBeenCalledTimes(1);
+  chime.mockRestore();
+
+  await comment('hello all');
+  expect(heard('hello all')).toBe(1);
+  expect(screen.getAllByText('Another tab is reading')).toHaveLength(1);
+
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Read in this tab' })));
+  await comment('after the switch');
+  expect(heard('after the switch')).toBe(1);
+  expect(within(second.view.container).queryByText('Another tab is reading')).toBeNull();
+  expect(within(first.view.container).getByText('Another tab is reading')).toBeTruthy();
+
+  second.view.unmount();
+  await act(async () => {});
+  expect(within(first.view.container).queryByText('Another tab is reading')).toBeNull();
+  delete navigator.locks;
 });
 
 it.each([

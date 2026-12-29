@@ -2,15 +2,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createJoinSound } from './joinSound.js';
 
-export function useJoinAlert(settings) {
+/** `silent`: another page is the one that sounds, so this one only tests. */
+export function useJoinAlert(settings, silent = false) {
   const [sound] = useState(createJoinSound);
   const latest = useRef(settings);
+  const muted = useRef(silent);
   useEffect(() => {
     latest.current = settings;
-  }, [settings]);
+    muted.current = silent;
+  }, [settings, silent]);
 
   const onJoinRequest = useCallback(() => {
-    if (latest.current.joinSound) sound.play(latest.current.joinSoundVolume);
+    if (latest.current.joinSound && !muted.current) sound.play(latest.current.joinSoundVolume);
   }, [sound]);
 
   const test = useCallback(() => sound.play(latest.current.joinSoundVolume), [sound]);

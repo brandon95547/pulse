@@ -10,18 +10,18 @@ const TONE = {
   error: 'text-danger',
 };
 
-function message(status, offline, soundOff) {
+function message(status, offline, silent) {
   if (offline) return 'Can’t reach the app’s server. Is it still running?';
   if (status.message) return status.message;
   if (status.state === 'connecting') return `Connecting to @${status.username}…`;
   if (status.state === 'live') {
-    if (soundOff) return `Connected to @${status.username}’s LIVE.`;
+    if (silent) return `Connected to @${status.username}’s LIVE.`;
     return `Connected. New comments from @${status.username}’s LIVE are read aloud.`;
   }
   return 'Go LIVE on TikTok first, then type your username and press Start.';
 }
 
-export function ConnectCard({ status, offline, soundOff, username, onUsername, onStart, onStop }) {
+export function ConnectCard({ status, offline, silent, username, onUsername, onStart, onStop }) {
   const id = useId();
   const busy = status.state === 'connecting';
   const on = busy || status.state === 'live';
@@ -63,7 +63,7 @@ export function ConnectCard({ status, offline, soundOff, username, onUsername, o
         />
       </div>
       <p className={`mt-3 text-caption ${offline ? 'text-danger' : TONE[status.state]}`} role="status">
-        {message(status, offline, soundOff)}
+        {message(status, offline, silent)}
       </p>
     </form>
   );

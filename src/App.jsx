@@ -31,12 +31,14 @@ export default function App() {
   const settings = effectiveSettings(saved, account.paid);
   const voices = useVoices();
   const reader = useReader(settings, voices);
-  const joinAlert = useJoinAlert(settings);
+  const joinAlert = useJoinAlert(settings, reader.elsewhere);
   const feed = useLiveFeed({ onComment: reader.add, onJoinRequest: joinAlert.onJoinRequest });
   const [tab, setTab] = useState('voice');
   const listening = feed.status.state === 'live';
   let readingLabel = settings.enabled ? 'Reading aloud' : 'Paused';
   if (settings.enabled && reader.blocked && listening) readingLabel = 'Sound off';
+
+  if (settings.enabled && reader.elsewhere && listening) readingLabel = 'Reading in another tab';
 
   const lock = {
     locked: !account.paid,
@@ -47,6 +49,7 @@ export default function App() {
 
   const start = (username) => {
     reader.unlock(); // this click lets the page speak from now on
+    reader.takeOver(); // the page Start is pressed in is the one that reads
     reader.clear();
     feed.start(username);
   };
@@ -81,7 +84,7 @@ export default function App() {
           <ConnectCard
             status={feed.status}
             offline={feed.offline}
-            soundOff={reader.blocked}
+            silent={reader.blocked || reader.elsewhere}
             username={settings.username}
             onUsername={(username) => change({ username })}
             onStart={start}
@@ -92,6 +95,8 @@ export default function App() {
             enabled={settings.enabled}
             blocked={reader.blocked}
             listening={listening}
+            elsewhere={reader.elsewhere}
+            onReadHere={reader.takeOver}
             onSkip={reader.skip}
             onClear={reader.clear}
           />

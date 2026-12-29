@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { clearQueue, emptyState, finish, halt, hold, receive, startNext } from './queue.js';
 import { createSpeaker } from './speaker.js';
+import { useTurn } from './useTurn.js';
 
 let counter = 0;
 
@@ -33,6 +34,11 @@ export function useReader(settings, voices) {
     latest.current = settings;
   }, [settings]);
 
+  // Only one open page reads.
+  const { turn, takeOver } = useTurn();
+  const elsewhere = turn === 'other';
+  const latestElsewhere = useRef(elsewhere);
+
   const voiceOf = useCallback(
     (s) => ({ voice: voices.find((v) => v.name === s.voiceName), rate: s.rate, pitch: s.pitch, volume: s.volume }),
     [voices],
@@ -59,8 +65,8 @@ export function useReader(settings, voices) {
   const reading = Boolean(state.current);
   const waiting = state.queue.length;
   useEffect(() => {
-    if (settings.enabled && sound === 'on' && !reading && waiting) dispatch({ type: 'next' });
-  }, [settings.enabled, sound, reading, waiting]);
+    if (settings.enabled && turn === 'mine' && sound === 'on' && !reading && waiting) dispatch({ type: 'next' });
+  }, [settings.enabled, turn, sound, reading, waiting]);
 
   // A new current comment: say it.
   const currentId = state.current?.id;
@@ -81,6 +87,15 @@ export function useReader(settings, voices) {
     speaker.stop();
   }, [speaker]);
 
+  // Another page reads now: stop here too. A page that never had the turn has said
+  // nothing, and cancelling would spoil the check for a muted browser.
+  const hadTurn = useRef(false);
+  useEffect(() => {
+    latestElsewhere.current = elsewhere;
+    if (elsewhere && hadTurn.current) stop();
+    hadTurn.current = turn === 'mine';
+  }, [turn, elsewhere, stop]);
+
   // Turned off: the same as Stop.
   useEffect(() => {
     if (!settings.enabled) stop();
@@ -88,7 +103,14 @@ export function useReader(settings, voices) {
 
   const add = useCallback((comment) => {
     counter += 1;
-    dispatch({ type: 'receive', comment, settings: latest.current, id: `c${counter}`, now: Date.now() });
+    dispatch({
+      type: 'receive',
+      comment,
+      settings: latest.current,
+      elsewhere: latestElsewhere.current,
+      id: `c${counter}`,
+      now: Date.now(),
+    });
   }, []);
 
   const skip = useCallback(() => {
@@ -106,5 +128,5 @@ export function useReader(settings, voices) {
     [voiceOf, speaker],
   );
 
-  return { state, blocked: sound === 'off', add, skip, stop, clear, test, unlock: speaker.unlock };
+  return { state, blocked: sound === 'off', elsewhere, takeOver, add, skip, stop, clear, test, unlock: speaker.unlock };
 }

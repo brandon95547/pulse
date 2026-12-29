@@ -16,15 +16,15 @@ function remember(state, item) {
 }
 
 /** A new comment arrives: it waits in line, or goes to the history with why it was skipped. */
-export function receive(state, comment, settings, { id, now }) {
-  if (!settings.enabled) {
+export function receive(state, comment, settings, { id, now, elsewhere = false }) {
+  if (!settings.enabled || elsewhere) {
     return remember(state, {
       id,
       name: comment.user,
       text: comment.text,
       at: now,
       status: 'filtered',
-      reason: REASONS.paused,
+      reason: elsewhere ? REASONS.elsewhere : REASONS.paused,
     });
   }
   const verdict = review(comment, settings);

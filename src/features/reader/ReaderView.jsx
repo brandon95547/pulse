@@ -69,11 +69,21 @@ function badgeOf(item) {
   return item.status === 'filtered' ? { label: item.reason, className: 'text-warn bg-warn/10' } : BADGES[item.status];
 }
 
-function NowReading({ current, enabled, blocked, listening, onSkip }) {
+function NowReading({ current, enabled, blocked, listening, elsewhere, onReadHere, onSkip }) {
   if (!enabled) {
     return (
       <EmptyCard icon="power" title="Reading is paused">
         Turn on the switch at the top to read comments aloud again.
+      </EmptyCard>
+    );
+  }
+  if (elsewhere && listening) {
+    return (
+      <EmptyCard icon="volume" title="Another tab is reading">
+        Only one Pulse tab reads at a time, so nothing is said twice.
+        <span className="mt-3 block">
+          <Button label="Read in this tab" icon="volume" variant="primary" onClick={onReadHere} />
+        </span>
       </EmptyCard>
     );
   }
@@ -121,10 +131,18 @@ function NowReading({ current, enabled, blocked, listening, onSkip }) {
   );
 }
 
-export function ReaderView({ state, enabled, blocked, listening, onSkip, onClear }) {
+export function ReaderView({ state, enabled, blocked, listening, elsewhere, onReadHere, onSkip, onClear }) {
   return (
     <div className="space-y-4">
-      <NowReading current={state.current} enabled={enabled} blocked={blocked} listening={listening} onSkip={onSkip} />
+      <NowReading
+        current={state.current}
+        enabled={enabled}
+        blocked={blocked}
+        listening={listening}
+        elsewhere={elsewhere}
+        onReadHere={onReadHere}
+        onSkip={onSkip}
+      />
       {state.queue.length > 0 && (
         <ListCard
           title="Up next"

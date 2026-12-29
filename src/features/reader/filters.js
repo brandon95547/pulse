@@ -14,6 +14,7 @@ export const REASONS = Object.freeze({
   tooShort: 'Too short',
   repeat: 'Repeat',
   busy: 'Chat too busy',
+  elsewhere: 'Another tab',
   paused: 'Paused',
 });
 

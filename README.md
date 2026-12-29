@@ -33,6 +33,9 @@ npm start
 - **Filters:** skip links, emoji-only and very short comments, cap long ones, block
   words or names. In a busy chat, only the newest comments are kept waiting.
 
+Only one open Pulse tab reads: the one opened first, or the one where you last pressed
+**Start** or **Read in this tab**. When it closes, another takes over.
+
 Comments written before you press Start are not read. Settings are kept in this
 browser.
 
