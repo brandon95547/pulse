@@ -28,6 +28,9 @@ export function FilterSettings({ settings, change, lock }) {
           format={chars}
           onChange={(minChars) => change({ minChars })}
         />
+        <p className="pb-3 text-caption text-faint">
+          @names are left out before reading, so a comment that only tags someone isn’t read.
+        </p>
       </Section>
       <Section title="Busy chat">
         <SliderRow

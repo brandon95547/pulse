@@ -200,3 +200,15 @@ it('shows a dropped connection being brought back, with Stop still there', () =>
   expect(screen.getByRole('button', { name: /^stop/i })).toBeTruthy();
   expect(screen.queryByText('Not connected yet')).toBeNull();
 });
+
+it('reads a comment without its @names, and skips one that only tags someone', async () => {
+  const { spoken, send } = fakeBrowser();
+  render(<App />);
+  send('status', { state: 'live', username: 'sam' });
+  send('comment', { user: 'Sam', text: '@alex hello there' });
+  send('comment', { user: 'Sam', text: '@alex' });
+
+  expect(spoken).toContain('hello there');
+  expect(spoken.join()).not.toContain('alex');
+  expect(screen.getByText('Mention only')).toBeTruthy();
+});

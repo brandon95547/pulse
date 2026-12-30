@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../shared/settings.js';
-import { REASONS, review, speakable, truncate } from './filters.js';
+import { REASONS, review, speakable, stripMentions, truncate } from './filters.js';
 
 const settings = (patch = {}) => ({ ...DEFAULT_SETTINGS, ...patch });
 const say = (text, user = 'Sam', patch) => review({ user, text }, settings(patch));
@@ -17,6 +17,22 @@ describe('speakable', () => {
 
   it('shortens stretched words and punctuation', () => {
     expect(speakable('hiiiiiii!!!!!! sooooo good???')).toBe('hii! soo good?');
+  });
+});
+
+describe('stripMentions', () => {
+  it('takes tagged names out and tidies what they leave', () => {
+    expect(stripMentions('@sam hello')).toEqual({ text: 'hello', tagged: true });
+    expect(stripMentions('hey @sam.smith_1, look')).toEqual({ text: 'hey, look', tagged: true });
+    expect(stripMentions('@a@b hi')).toEqual({ text: 'hi', tagged: true });
+    expect(stripMentions('hi @sam. How are you')).toEqual({ text: 'hi. How are you', tagged: true });
+  });
+
+  it('leaves an email address alone', () => {
+    expect(stripMentions('write to sam@example.com')).toEqual({
+      text: 'write to sam@example.com',
+      tagged: false,
+    });
   });
 });
 
@@ -80,6 +96,31 @@ describe('review', () => {
   it('skips emoji-only comments', () => {
     expect(say('😂😂😂').skip).toBe(REASONS.emojiOnly);
     expect(say('❤️', 'Sam', { readEmoji: true, skipEmojiOnly: false }).spoken).toBe('❤️');
+  });
+
+  it('leaves tagged names out of what is read', () => {
+    expect(say('@sam hello there').spoken).toBe('hello there');
+    expect(say('hello there @sam').spoken).toBe('hello there');
+    expect(say('hey @sam, come and look').spoken).toBe('hey, come and look');
+    expect(say('@alex @sam is this real').spoken).toBe('is this real');
+    expect(say('hello @sam', 'Bob', { readNames: true }).spoken).toBe('Bob says hello');
+  });
+
+  it('skips a comment that only tags someone', () => {
+    expect(say('@sam').skip).toBe(REASONS.mentionOnly);
+    expect(say('@sam @alex!').skip).toBe(REASONS.mentionOnly);
+    expect(say('@sam. ').skip).toBe(REASONS.mentionOnly);
+    expect(say('@sam', 'Bob', { minChars: 0 }).skip).toBe(REASONS.mentionOnly);
+  });
+
+  it('keeps emoji that were tagged alongside', () => {
+    expect(say('@sam 😂').skip).toBe(REASONS.emojiOnly);
+    expect(say('@sam 😂', 'Sam', { readEmoji: true, skipEmojiOnly: false }).spoken).toBe('😂');
+  });
+
+  it('keeps an email address and a lone @', () => {
+    expect(say('write to sam@example.com', 'Sam', { skipLinks: false }).spoken).toBe('write to sam@example.com');
+    expect(say('meet @ 5 later').spoken).toBe('meet @ 5 later');
   });
 
   it('skips comments shorter than the setting', () => {

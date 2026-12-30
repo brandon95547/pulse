@@ -26,7 +26,11 @@ const LINK = new RegExp(
   'iu',
 );
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u{FE0F}|\u{200D}|\u{20E3}/gu;
+const ANY_EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 const WORDY = /[\p{L}\p{N}]/u;
+// A tagged name, like @sam or @sam.smith_1. An email's @ follows letters, so it
+// isn't a tag and stays.
+const MENTION = /(^|[^\p{L}\p{N}_.])@[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*/gu;
 
 /** The reasons a comment is skipped, as the panel shows them. */
 export const REASONS = Object.freeze({
@@ -34,6 +38,7 @@ export const REASONS = Object.freeze({
   blockedWord: 'Blocked word',
   link: 'Link',
   emojiOnly: 'Emoji only',
+  mentionOnly: 'Mention only',
   tooShort: 'Too short',
   repeat: 'Repeat',
   busy: 'Chat too busy',
@@ -57,6 +62,33 @@ export function speakable(text, { readEmoji = false } = {}) {
     .replace(/([!?.,~*_-])\1+/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Take @names out of a comment, along with the stray spaces and punctuation
+ * they leave behind. Returns the cleaned text and whether any name was tagged.
+ */
+export function stripMentions(text) {
+  let tagged = false;
+  let out = text;
+  for (;;) {
+    // Again while the text changes, so "@a@b" is caught once "@a" is gone.
+    const next = out.replace(MENTION, (_, before) => {
+      tagged = true;
+      return before;
+    });
+    if (next === out) break;
+    out = next;
+  }
+  if (!tagged) return { text, tagged };
+  return {
+    text: out
+      .replace(/\s+([,.;:!?])/gu, '$1')
+      .replace(/^[\s,.;:!?~*_-]+/u, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    tagged,
+  };
 }
 
 /** Cut at a word boundary, at most `max` characters. */
@@ -87,7 +119,12 @@ export function review({ user, text }, settings) {
   if (settings.blockedWords.some((w) => containsWord(plainText, w))) return { skip: REASONS.blockedWord };
   if (settings.skipLinks && LINK.test(plainText)) return { skip: REASONS.link };
 
-  const said = speakable(text, settings);
+  const untagged = stripMentions(plainText);
+  if (untagged.tagged && !WORDY.test(untagged.text) && !ANY_EMOJI.test(untagged.text)) {
+    return { skip: REASONS.mentionOnly };
+  }
+
+  const said = speakable(untagged.text, settings);
   if (!WORDY.test(said) && (settings.skipEmojiOnly || !said)) return { skip: REASONS.emojiOnly };
   if (said.length < settings.minChars) return { skip: REASONS.tooShort };
 

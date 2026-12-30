@@ -31,7 +31,9 @@ npm start
 - **Voice:** pick any voice your computer has, and its speed, pitch and volume.
   "Try it" reads a sample sentence.
 - **Filters:** skip links, emoji-only and very short comments, cap long ones, block
-  words or names. In a busy chat, only the newest comments are kept waiting.
+  words or names. Tagged names (@someone) are left out before reading, and a comment
+  that only tags someone is skipped. In a busy chat, only the newest comments are
+  kept waiting.
 
 Only one open Pulse tab reads: the one opened first, or the one where you last pressed
 **Start** or **Read in this tab**. When it closes, another takes over.
