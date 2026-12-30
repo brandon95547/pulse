@@ -30,6 +30,9 @@ npm start
 
 - **Voice:** pick any voice your computer has, and its speed, pitch and volume.
   "Try it" reads a sample sentence.
+- **Languages:** a comment in another language is read by a voice for it, when your
+  computer has one. No computer has a Haitian Creole voice, so a French one reads it.
+  A comment too short to tell is read by your usual voice.
 - **Filters:** skip links, emoji-only and very short comments, cap long ones, block
   words or names. Tagged names (@someone) are left out before reading, and a comment
   that only tags someone is skipped. In a busy chat, only the newest comments are

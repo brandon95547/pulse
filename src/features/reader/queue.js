@@ -9,7 +9,7 @@ export function emptyState() {
   return { current: null, queue: [], history: [] };
 }
 
-/** @typedef {{ id: string, name: string, text: string, spoken?: string, at: number, status: string, reason?: string }} Item */
+/** @typedef {{ id: string, name: string, text: string, spoken?: string, lang?: string, at: number, status: string, reason?: string }} Item */
 
 function remember(state, item) {
   return { ...state, history: [item, ...state.history].slice(0, HISTORY_LIMIT) };
@@ -38,7 +38,15 @@ export function receive(state, comment, settings, { id, now, elsewhere = false }
       reason: verdict.skip,
     });
   }
-  const item = { id, name: verdict.name, text: verdict.text, spoken: verdict.spoken, at: now, status: 'queued' };
+  const item = {
+    id,
+    name: verdict.name,
+    text: verdict.text,
+    spoken: verdict.spoken,
+    lang: verdict.lang,
+    at: now,
+    status: 'queued',
+  };
 
   const waiting = [state.current, ...state.queue].filter(Boolean);
   if (waiting.some((w) => w.spoken === item.spoken)) {

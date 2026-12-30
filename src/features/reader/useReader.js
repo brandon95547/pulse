@@ -1,8 +1,10 @@
 // Keeps the line of comments and reads them aloud, one at a time.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { detectLanguage } from './language.js';
 import { clearQueue, emptyState, finish, halt, hold, receive, startNext } from './queue.js';
 import { createSpeaker } from './speaker.js';
 import { useTurn } from './useTurn.js';
+import { voiceFor } from './voiceFor.js';
 
 let counter = 0;
 
@@ -40,7 +42,11 @@ export function useReader(settings, voices) {
   const latestElsewhere = useRef(elsewhere);
 
   const voiceOf = useCallback(
-    (s) => ({ voice: voices.find((v) => v.name === s.voiceName), rate: s.rate, pitch: s.pitch, volume: s.volume }),
+    (s, lang) => {
+      const chosen = voices.find((v) => v.name === s.voiceName);
+      const voice = s.matchLanguage ? voiceFor(voices, lang, chosen) : chosen;
+      return { voice, rate: s.rate, pitch: s.pitch, volume: s.volume };
+    },
     [voices],
   );
 
@@ -71,15 +77,16 @@ export function useReader(settings, voices) {
   // A new current comment: say it.
   const currentId = state.current?.id;
   const currentText = state.current?.spoken;
+  const currentLang = state.current?.lang;
   useEffect(() => {
     if (!currentId) return;
-    speaker.speak(currentText, voiceOf(latest.current), (status) => {
+    speaker.speak(currentText, voiceOf(latest.current, currentLang), (status) => {
       if (status === 'blocked') {
         setSound('off');
         dispatch({ type: 'hold', id: currentId });
       } else dispatch({ type: 'finish', id: currentId, status });
     });
-  }, [currentId, currentText, voiceOf, speaker]);
+  }, [currentId, currentText, currentLang, voiceOf, speaker]);
 
   /** Silence the current comment and empty the line. */
   const stop = useCallback(() => {
@@ -123,7 +130,7 @@ export function useReader(settings, voices) {
   const test = useCallback(
     (text) => {
       speaker.unlock();
-      speaker.speak(text, voiceOf(latest.current), () => {});
+      speaker.speak(text, voiceOf(latest.current, detectLanguage(text)), () => {});
     },
     [voiceOf, speaker],
   );

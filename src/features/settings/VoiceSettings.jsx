@@ -75,6 +75,12 @@ export function VoiceSettings({ settings, change, voices, onTest, lock }) {
             onChange={(pitch) => change({ pitch })}
           />
         </Locked>
+        <ToggleRow
+          label="Match the comment’s language"
+          hint="Another language gets its own voice, if this computer has one. Haitian Creole gets a French voice"
+          checked={settings.matchLanguage}
+          onChange={(matchLanguage) => change({ matchLanguage })}
+        />
         <SliderRow
           label="Volume"
           value={settings.volume}

@@ -13,7 +13,7 @@ export function createSpeaker(synth = window.speechSynthesis) {
 
   function speak(text, { voice, rate, pitch, volume }, onDone) {
     const u = new SpeechSynthesisUtterance(text);
-    if (voice) u.voice = voice;
+    if (voice) Object.assign(u, { voice, lang: voice.lang });
     Object.assign(u, { rate, pitch, volume });
 
     let finished = false;

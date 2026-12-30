@@ -212,3 +212,27 @@ it('reads a comment without its @names, and skips one that only tags someone', a
   expect(spoken.join()).not.toContain('alex');
   expect(screen.getByText('Mention only')).toBeTruthy();
 });
+
+it('reads a comment in another language with a voice for it', () => {
+  const { send } = fakeBrowser();
+  const voices = [
+    { name: 'Samantha', voiceURI: 'Samantha', lang: 'en-US', localService: true, default: true },
+    { name: 'Thomas', voiceURI: 'Thomas', lang: 'fr-FR', localService: true, default: false },
+  ];
+  const used = [];
+  speechSynthesis.getVoices = () => voices;
+  speechSynthesis.speak = (u) => {
+    if (!u.text) return;
+    used.push([u.text, u.voice?.name]);
+    u.onend();
+  };
+  render(<App />);
+  send('status', { state: 'live', username: 'sam' });
+  send('comment', { user: 'Sam', text: 'sak pase zanmi' });
+  send('comment', { user: 'Sam', text: 'how are you' });
+
+  expect(used).toEqual([
+    ['sak pase zanmi', 'Thomas'],
+    ['how are you', undefined],
+  ]);
+});

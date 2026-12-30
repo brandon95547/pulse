@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   username: '',
   enabled: true,
   voiceName: '',
+  matchLanguage: true,
   rate: 1,
   pitch: 1,
   volume: 1,
@@ -60,7 +61,7 @@ function cleanList(list) {
 export function sanitizeSettings(input) {
   const raw = input && typeof input === 'object' ? input : {};
   const s = { ...DEFAULT_SETTINGS };
-  for (const key of ['enabled', 'readNames', 'readEmoji', 'skipLinks', 'skipEmojiOnly', 'joinSound']) {
+  for (const key of ['enabled', 'matchLanguage', 'readNames', 'readEmoji', 'skipLinks', 'skipEmojiOnly', 'joinSound']) {
     if (typeof raw[key] === 'boolean') s[key] = raw[key];
   }
   if (typeof raw.voiceName === 'string') s.voiceName = raw.voiceName.slice(0, 200);

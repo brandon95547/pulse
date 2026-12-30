@@ -1,6 +1,8 @@
 // Decides whether a comment is read, and turns it into the sentence spoken.
 // Pure functions, so every rule is tested without a browser.
 
+import { detectLanguage } from './language.js';
+
 // A bare name with one of these endings is a link: the common generic endings and
 // the country codes that aren't also words people type.
 const ENDINGS = `
@@ -31,6 +33,9 @@ const WORDY = /[\p{L}\p{N}]/u;
 // A tagged name, like @sam or @sam.smith_1. An email's @ follows letters, so it
 // isn't a tag and stays.
 const MENTION = /(^|[^\p{L}\p{N}_.])@[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*/gu;
+
+// “Sam says hello”, in the comment's own language, so its voice can say it.
+const SAYS = { ht: 'di', es: 'dice', fr: 'dit', pt: 'diz', it: 'dice', de: 'sagt', nl: 'zegt' };
 
 /** The reasons a comment is skipped, as the panel shows them. */
 export const REASONS = Object.freeze({
@@ -108,7 +113,7 @@ function containsWord(text, word) {
 
 /**
  * Review one comment against the settings.
- * Returns { skip: reason } or { spoken, name, text } ready for the voice.
+ * Returns { skip: reason } or { spoken, name, text, lang } ready for the voice.
  */
 export function review({ user, text }, settings) {
   const name = speakable(user);
@@ -130,9 +135,13 @@ export function review({ user, text }, settings) {
 
   const body = truncate(said, settings.maxChars);
   const speaker = WORDY.test(name) ? name : 'Someone';
+  const lang = settings.matchLanguage ? detectLanguage(body) : null;
+  // A language without its own word for "says" gets a pause instead of an English one.
+  const says = !lang || lang === 'en' ? ' says' : SAYS[lang] ? ` ${SAYS[lang]}` : ':';
   return {
     name: speaker,
     text: body,
-    spoken: settings.readNames ? `${speaker} says ${body}` : body,
+    lang,
+    spoken: settings.readNames ? `${speaker}${says} ${body}` : body,
   };
 }
