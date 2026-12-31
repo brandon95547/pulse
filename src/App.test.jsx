@@ -213,6 +213,17 @@ it('reads a comment without its @names, and skips one that only tags someone', a
   expect(screen.getByText('Mention only')).toBeTruthy();
 });
 
+it('reads a one-character answer, and shows the default of 1 character in Filters', () => {
+  const { spoken, send } = fakeBrowser();
+  render(<App />);
+  send('status', { state: 'live', username: 'sam' });
+  send('comment', { user: 'Sam', text: '7' });
+
+  expect(spoken).toContain('7');
+  fireEvent.click(screen.getByRole('tab', { name: /Filters/ }));
+  expect(screen.getByText('1 character')).toBeTruthy();
+});
+
 it('reads a comment in another language with a voice for it', () => {
   const { send } = fakeBrowser();
   const voices = [

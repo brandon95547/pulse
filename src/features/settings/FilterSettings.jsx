@@ -4,7 +4,7 @@ import { ChipList, SliderRow, ToggleRow } from '../../shared/ui/Fields.jsx';
 import { Section } from '../../shared/ui/Layout.jsx';
 import { Locked } from '../../shared/ui/Locked.jsx';
 
-const chars = (v) => `${v} characters`;
+const chars = (v) => `${v} ${v === 1 ? 'character' : 'characters'}`;
 
 export function FilterSettings({ settings, change, lock }) {
   return (

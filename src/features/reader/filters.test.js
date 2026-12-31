@@ -123,9 +123,16 @@ describe('review', () => {
     expect(say('meet @ 5 later').spoken).toBe('meet @ 5 later');
   });
 
+  it('reads one-character answers by default', () => {
+    expect(say('1').spoken).toBe('1');
+    expect(say('7').skip).toBeUndefined();
+    expect(say('k').skip).toBeUndefined();
+  });
+
   it('skips comments shorter than the setting', () => {
-    expect(say('k').skip).toBe(REASONS.tooShort);
-    expect(say('ok').skip).toBeUndefined();
+    expect(say('1', 'Sam', { minChars: 2 }).skip).toBe(REASONS.tooShort);
+    expect(say('k', 'Sam', { minChars: 2 }).skip).toBe(REASONS.tooShort);
+    expect(say('ok', 'Sam', { minChars: 2 }).skip).toBeUndefined();
   });
 
   it('skips blocked words as whole words, in any case', () => {

@@ -33,10 +33,11 @@ npm start
 - **Languages:** a comment in another language is read by a voice for it, when your
   computer has one. No computer has a Haitian Creole voice, so a French one reads it.
   A comment too short to tell is read by your usual voice.
-- **Filters:** skip links, emoji-only and very short comments, cap long ones, block
-  words or names. Tagged names (@someone) are left out before reading, and a comment
-  that only tags someone is skipped. In a busy chat, only the newest comments are
-  kept waiting.
+- **Filters:** skip links and emoji-only comments, cap long ones, block words or names.
+  One-character answers such as 1 are read by default; raise "Shortest comment read" to
+  skip very short comments. Tagged names (@someone) are left out before reading, and a
+  comment that only tags someone is skipped. In a busy chat, only the newest comments
+  are kept waiting.
 
 Only one open Pulse tab reads: the one opened first, or the one where you last pressed
 **Start** or **Read in this tab**. When it closes, another takes over.

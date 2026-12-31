@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'pulse:settings';
+// Version 2 reads one-character answers by default. Settings saved before it still
+// carry the old default of 2 characters.
+const STORAGE_VERSION = 2;
 
 export const DEFAULT_SETTINGS = Object.freeze({
   username: '',
@@ -16,7 +19,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   readEmoji: false,
   skipLinks: true,
   skipEmojiOnly: true,
-  minChars: 2,
+  minChars: 1,
   maxChars: 200,
   maxQueue: 8,
   blockedWords: [],
@@ -74,9 +77,20 @@ export function sanitizeSettings(input) {
   return s;
 }
 
+/** Bring settings saved by an earlier version up to date. */
+export function migrateSettings(raw) {
+  if (!raw || typeof raw !== 'object' || raw.settingsVersion === STORAGE_VERSION) return raw;
+  return {
+    ...raw,
+    // 2 was the old default; any other number was chosen and stays.
+    minChars: raw.minChars === 2 ? DEFAULT_SETTINGS.minChars : raw.minChars,
+    settingsVersion: STORAGE_VERSION,
+  };
+}
+
 function load() {
   try {
-    return sanitizeSettings(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}'));
+    return sanitizeSettings(migrateSettings(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')));
   } catch {
     return sanitizeSettings();
   }
@@ -87,7 +101,7 @@ export function useSettings() {
   const [settings, setSettings] = useState(load);
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, settingsVersion: STORAGE_VERSION }));
     } catch (error) {
       console.warn('Pulse: settings could not be saved in this browser', error);
     }

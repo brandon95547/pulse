@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, sanitizeSettings } from './settings.js';
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, migrateSettings, sanitizeSettings, useSettings } from './settings.js';
+
+afterEach(() => localStorage.clear());
 
 describe('sanitizeSettings', () => {
   it('fills in defaults', () => {
@@ -27,5 +31,33 @@ describe('sanitizeSettings', () => {
 
   it('ignores values of the wrong kind', () => {
     expect(sanitizeSettings({ enabled: 'no', voiceName: 3 })).toMatchObject({ enabled: true, voiceName: '' });
+  });
+
+  it('reads one-character answers by default', () => {
+    expect(DEFAULT_SETTINGS.minChars).toBe(1);
+  });
+});
+
+describe('migrateSettings', () => {
+  it('moves the old default of 2 characters to the new default', () => {
+    expect(sanitizeSettings(migrateSettings({ minChars: 2 })).minChars).toBe(1);
+  });
+
+  it('keeps a length someone chose', () => {
+    expect(sanitizeSettings(migrateSettings({ minChars: 5 })).minChars).toBe(5);
+    expect(sanitizeSettings(migrateSettings({ minChars: 0 })).minChars).toBe(0);
+  });
+
+  it('keeps 2 characters once chosen after the change', () => {
+    localStorage.setItem('pulse:settings', JSON.stringify({ minChars: 2 }));
+    const first = renderHook(() => useSettings());
+    expect(first.result.current[0].minChars).toBe(1);
+
+    act(() => first.result.current[1]({ minChars: 2 }));
+    first.unmount();
+
+    const second = renderHook(() => useSettings());
+    expect(second.result.current[0].minChars).toBe(2);
+    second.unmount();
   });
 });
